@@ -1,0 +1,12 @@
+# Virtual Environment
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Database file (good to ignore for local development)
+*.db
+
+# Environment variables (if you use a .env file for secrets)
+.env
