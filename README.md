@@ -1,4 +1,3 @@
-```markdown
 # Automated Invoice Processor
 
 ## Project Overview
