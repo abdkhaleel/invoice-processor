@@ -123,20 +123,3 @@ This project provides a solid local foundation. The next logical steps are:
 
 ---
 
-### **A Small Suggestion for Your Code**
-
-I noticed a tiny bug in your `parse_invoice_text` function. This line:
-
-```python
-amount_str = total_match.group(1).replace('.', '')
-```
-
-will incorrectly convert an amount like `"57,915.00"` to `5791500` because it removes the decimal point. The correct way is to only remove the comma:
-
-```python
-# Correction
-amount_str = total_match.group(1).replace(',', '') # Only remove the comma
-invoice_data['total_amount'] = float(amount_str)
-```
-
-You might want to update this in your `main.py` for more accurate data storage.
