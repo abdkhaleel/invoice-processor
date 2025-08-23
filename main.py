@@ -6,8 +6,12 @@ from pdf2image import convert_from_path
 import re
 import pprint
 
+import sqlite3
+import shutil
+
 INPUT_DIR = 'invoices_input'
 PROCESSED_DIR = 'invoices_processed'
+DB_FILE = 'invoices.db'
 
 def extract_text_from(doc_path):
     print(f"Processing document: {doc_path}")
@@ -40,7 +44,7 @@ def extract_text_from(doc_path):
 def parse_invoice_text(text):
     invoice_data = {
         'vendor_name': None,
-        'invoice_data': None,
+        'invoice_date': None,
         'total_amount': None
     }
 
@@ -55,7 +59,7 @@ def parse_invoice_text(text):
     
     date_match = date_pattern.search(text)
     if date_match:
-        invoice_data['invoice_data'] = date_match.group(1)
+        invoice_data['invoice_date'] = date_match.group(1)
 
     total_match = total_pattern.search(text)
     if total_match:
@@ -64,27 +68,68 @@ def parse_invoice_text(text):
 
     return invoice_data
 
+def setup_database():
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute('''
+                   CREATE TABLE IF NOT EXISTS invoices (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        vendor_name TEXT,
+                        invoice_date TEXT,
+                        total_amount REAL,
+                        source_file TEXT NOT NULL,
+                        processed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                   
+                    )
+                   ''')
+    conn.commit()
+    conn.close()
+    print(f"Database setup complete: {DB_FILE}")
+
+def insert_invoice_data(data, filename):
+    conn = sqlite3.connect(DB_FILE)
+    cursor = conn.cursor()
+
+    cursor.execute('''
+        INSERT INTO invoices (vendor_name, invoice_date, total_amount, source_file)
+        VALUES (?, ?, ?, ?)
+    ''', (data['vendor_name'], data['invoice_date'], data['total_amount'], filename))
+
+    conn.commit()
+    conn.close()
+
+    print(f"Inserted invoice data into database: {DB_FILE}")
+
 if __name__ == "__main__":
+
+    setup_database()
     
-    if not os.path.isdir(INPUT_DIR):
-        print(f"Input directory {INPUT_DIR} does not exist. Please create it and add some invoices.")
+    files_to_process = [f for f in os.listdir(INPUT_DIR) if os.path.isfile(os.path.join(INPUT_DIR, f))]
+
+    if not files_to_process:
+        print(f"No files found in {INPUT_DIR}. Please add some invoices to process.")
+
     else:
-        files_to_process = [f for f in os.listdir(INPUT_DIR) if os.path.isfile(os.path.join(INPUT_DIR, f))]
+        print(f"Found {len(files_to_process)} invoices to process...")
+    for filename in files_to_process:
+        source_path = os.path.join(INPUT_DIR, filename)
 
-        if not files_to_process:
-            print(f"No files found in {INPUT_DIR}. Please add some invoices to process.")
+        extracted_text = extract_text_from(source_path)
+        if extracted_text:
+            print("\n--- PARSING EXTRACTED TEXT ---\n")
+            parsed_data = parse_invoice_text(extracted_text)
 
-        else:
-            first_file = files_to_process[0]
-            file_path = os.path.join(INPUT_DIR, first_file)
+            if parsed_data and parsed_data['total_amount']:
+                insert_invoice_data(parsed_data, filename)
+            else:
+                print(f"Could not parse required data from {filename}. Skipping database insert.")
 
-            extracted_text = extract_text_from(file_path)
-            if extracted_text:
-                print("\n--- PARSING EXTRACTED TEXT ---\n")
-                parsed_data = parse_invoice_text(extracted_text)
+            
 
-                print("\n--- PARSED INVOICE DATA ---\n")
-                pprint.pprint(parsed_data)
-                
-                print("----------------------")
+            destination_path = os.path.join(PROCESSED_DIR, filename)
+            shutil.move(source_path, destination_path)
+            print(f"Moved {filename} to the '{PROCESSED_DIR}' folder.\n")
+
+    print("Processing complete.")
 
