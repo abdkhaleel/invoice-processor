@@ -121,5 +121,3 @@ This project provides a solid local foundation. The next logical steps are:
     -   **BigQuery:** Replace the SQLite database with a serverless data warehouse for large-scale analysis.
 ```
 
----
-
