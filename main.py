@@ -63,7 +63,7 @@ def parse_invoice_text(text):
 
     total_match = total_pattern.search(text)
     if total_match:
-        amount_str = total_match.group(1).replace('.', '')
+        amount_str = total_match.group(1).replace(',', '')
         invoice_data['total_amount'] = float(amount_str)
 
     return invoice_data
